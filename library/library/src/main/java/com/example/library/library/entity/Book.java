@@ -16,5 +16,6 @@ public class Book {
     private String title;
     private Double price;
     @ManyToOne
+    @JoinColumn(name = "author_id")
     private Author author;
 }

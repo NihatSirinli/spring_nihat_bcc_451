@@ -1,4 +1,4 @@
-package com.example.library.library.restapi.model.dto;
+package com.example.library.restapi.model.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

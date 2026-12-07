@@ -1,4 +1,4 @@
-package com.example.library.library.restapi.exceptions;
+package com.example.library.restapi.exceptions;
 
 public class NotFoundException extends RuntimeException {
     public NotFoundException(String message) {
