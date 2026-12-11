@@ -1,7 +1,7 @@
 package com.example.library.library.service;
 
-import com.example.library.library.entity.Author;
-import com.example.library.library.entity.Book;
+import com.example.library.library.model.entity.Author;
+import com.example.library.library.model.entity.Book;
 import com.example.library.library.repository.AuthorRepository;
 import com.example.library.library.repository.BookRepository;
 import com.example.library.restapi.exceptions.AuthorIsRequiredException;
@@ -22,14 +22,13 @@ public class BookService {
         this.authorRepository = authorRepository;
     }
 
-    public List<Book> getAll() {
+    public Page<BookResponse> getAll() {
         return bookRepository.findAll();
     }
 
     public Book getById(Long id) {
         Book book = bookRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Book is not found: " + id));
-
         return book;
     }
 
@@ -44,6 +43,7 @@ public class BookService {
                 .orElseThrow(() -> new NotFoundException("Author Not Found: " + authorId));
 
                 book.setAuthor(author);
+
         return bookRepository.save(book);
     }
 
@@ -52,10 +52,17 @@ public class BookService {
         Book book = bookRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Book is not found: " + id));
 
-        book.setId(newBook.getId());
         book.setTitle(newBook.getTitle());
         book.setAuthor(newBook.getAuthor());
-        book.setPrice(newBook.getPrice());
+
+        if (newBook.getAuthor() != null && newBook.getAuthor().getId() != null) {
+            Long authorId = newBook.getAuthor().getId();
+
+            Author author = authorRepository.findById(authorId)
+                    .orElseThrow(() -> new NotFoundException("Author not found: " + authorId));
+
+            authorRepository.save(author);
+        }
 
         return bookRepository.save(book);
     }
@@ -63,6 +70,19 @@ public class BookService {
     public void delete(Long id) {
         Book book = bookRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Book is not found: " + id));
-        bookRepository.deleteById(id);
+        bookRepository.delete(book);
+    }
+
+    // QUERY METHODS
+    public List<Book> getByTitle(String title){
+        return bookRepository.findByTitleContainingIgnoreCase(title);
+    }
+
+    public List<Book> getByMinPrice(Double minPrice){
+        return bookRepository.findByPriceGreaterThan(minPrice);
+    }
+
+    public List<Book> getByMaxPrice(Double maxPrice){
+        return bookRepository.findByPriceLessThan(maxPrice);
     }
 }

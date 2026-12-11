@@ -1,4 +1,4 @@
-package com.example.library.library.entity;
+package com.example.library.library.model.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
