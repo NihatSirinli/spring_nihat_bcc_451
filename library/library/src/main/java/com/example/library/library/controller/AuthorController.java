@@ -1,7 +1,9 @@
 package com.example.library.library.controller;
 
+import com.example.library.library.model.dto.author.AuthorResponse;
 import com.example.library.library.model.entity.Author;
 import com.example.library.library.service.AuthorService;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -16,9 +18,18 @@ public class AuthorController {
     }
 
     @GetMapping("/authors")
-    public List<Author> getAllAuthors() {
+    public List<AuthorResponse> getAllAuthors() {
         return authorService.getAll();
     }
+
+    @GetMapping("/paginated")
+    public Page<AuthorResponse> getAllPaginated(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return authorService.getAllPaginated(page, size);
+    }
+
 
     @GetMapping("/authors/{id}")
     public Author getAuthorById(@PathVariable Long id) {
@@ -39,5 +50,7 @@ public class AuthorController {
     public void deleteAuthor(@PathVariable Long id) {
         authorService.delete(id);
     }
+
+
 
 }

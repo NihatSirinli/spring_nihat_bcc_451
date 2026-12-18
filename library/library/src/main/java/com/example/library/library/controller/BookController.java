@@ -1,7 +1,10 @@
 package com.example.library.library.controller;
 
+import com.example.library.library.model.dto.book.BookRequest;
+import com.example.library.library.model.dto.book.BookResponse;
 import com.example.library.library.model.entity.Book;
 import com.example.library.library.service.BookService;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -16,12 +19,29 @@ public class BookController {
 
 
     @GetMapping("/books")
-    public List<Book> getAllBooks() {
+    public List<BookResponse> getAllBooks() {
         return bookService.getAll();
     }
 
+    @PostMapping("/")
+    public BookResponse createBook(@RequestBody BookRequest bookRequest) { return bookService.create(bookRequest); }
+
+    @PutMapping("/update/{id}")
+    public BookResponse updateBook(@PathVariable Long id, @RequestBody BookRequest bookRequest) {
+        return bookService.update(id,bookRequest);
+    }
+
+    @GetMapping("/paginated")
+    public Page<BookResponse> getAllPaginated(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size
+    ) {
+        return bookService.getAllPaginated(page, size);
+    }
+
+
     @GetMapping("/books/{id}")
-    public Book getBookById(@PathVariable Long id) {
+    public Book getBooksById(@PathVariable Long id) {
         return bookService.getById(id);
     }
 
@@ -46,6 +66,9 @@ public class BookController {
         return bookService.getByTitle(title);
     }
 
+    @GetMapping("/search/{genre}")
+    public List<Book> getBooksByGenre(@RequestParam String genre) { return bookService.getByGenre(genre); }
+
     @GetMapping("/price/greater")
     public List<Book> getBooksByMinPrice(@RequestParam Double price) {
         return bookService.getByMinPrice(price);
@@ -55,4 +78,5 @@ public class BookController {
     public List<Book> getBooksByMaxPrice(@RequestParam Double price) {
         return bookService.getByMaxPrice(price);
     }
+
 }

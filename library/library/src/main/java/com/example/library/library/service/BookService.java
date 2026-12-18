@@ -1,11 +1,15 @@
 package com.example.library.library.service;
 
+import com.example.library.library.model.dto.book.BookResponse;
 import com.example.library.library.model.entity.Author;
 import com.example.library.library.model.entity.Book;
 import com.example.library.library.repository.AuthorRepository;
 import com.example.library.library.repository.BookRepository;
 import com.example.library.restapi.exceptions.AuthorIsRequiredException;
 import com.example.library.restapi.exceptions.NotFoundException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -22,9 +26,14 @@ public class BookService {
         this.authorRepository = authorRepository;
     }
 
-    public Page<BookResponse> getAll() {
-        return bookRepository.findAll();
+    // CRUD methods
+    public List<BookResponse> getAll() {
+        return bookRepository.findAll()
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
     }
+
 
     public Book getById(Long id) {
         Book book = bookRepository.findById(id)
@@ -74,15 +83,36 @@ public class BookService {
     }
 
     // QUERY METHODS
-    public List<Book> getByTitle(String title){
-        return bookRepository.findByTitleContainingIgnoreCase(title);
+    public List<Book> getByTitle(String title) { return bookRepository.findByTitleContainingIgnoreCase(title); }
+
+    public List<Book> getByGenre(String genre) { return bookRepository.findByGenreContainingIgnoreCase(genre); }
+
+    public List<Book> getByMinPrice(Double minPrice) { return bookRepository.findByPriceGreaterThan(minPrice); }
+
+    public List<Book> getByMaxPrice(Double maxPrice) { return bookRepository.findByPriceLessThan(maxPrice); }
+
+
+    public Page<BookResponse> getAllPaginated(
+            int page,
+            int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size); // показываем
+        Page<Book> books = bookRepository.findAll(pageable); // получаем
+
+        return books.map(this::convertToResponse);
     }
 
-    public List<Book> getByMinPrice(Double minPrice){
-        return bookRepository.findByPriceGreaterThan(minPrice);
+
+    // DTO -> Entity
+    private BookResponse convertToResponse(Book book){
+        return new BookResponse(
+                book.getId(),
+                book.getTitle(),
+                book.getGenre(),
+                book.getPrice(),
+                book.getAuthor().getFullname()
+        );
     }
 
-    public List<Book> getByMaxPrice(Double maxPrice){
-        return bookRepository.findByPriceLessThan(maxPrice);
-    }
+
 }

@@ -1,8 +1,12 @@
 package com.example.library.library.service;
 
+import com.example.library.library.model.dto.author.AuthorResponse;
 import com.example.library.library.model.entity.Author;
 import com.example.library.library.repository.AuthorRepository;
 import com.example.library.restapi.exceptions.NotFoundException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -16,9 +20,24 @@ public class AuthorService {
         this.authorRepository = authorRepository;
     }
 
-    public List<Author> getAll() {
-        return authorRepository.findAll();
+    public List<AuthorResponse> getAll() {
+        return authorRepository.findAll()
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
     }
+    public Page<AuthorResponse> getAllPaginated(
+            int page,
+            int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size); // показываем page = 0, size = 5
+        Page<Author> authors = authorRepository.findAll(pageable); // получаем
+
+        return authors.map(this::convertToResponse);
+    }
+
+
+
 
     public Author getById(Long id) {
         Author author = authorRepository.findById(id)
@@ -46,4 +65,14 @@ public class AuthorService {
                 .orElseThrow(() -> new NotFoundException("Author is not found: " + id));
         authorRepository.delete(author);
     }
+
+
+    private AuthorResponse convertToResponse(Author author){
+        return new AuthorResponse(
+                author.getFullname(),
+                author.getCountry(),
+                author.getStyle()
+        );
+    }
+
 }

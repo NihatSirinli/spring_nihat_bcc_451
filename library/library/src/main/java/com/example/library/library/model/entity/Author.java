@@ -1,22 +1,25 @@
 package com.example.library.library.model.entity;
+import jakarta.persistence.*;
+import lombok.*;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
+@Getter
+@Setter
+@RequiredArgsConstructor
 @Entity(name = "authors")
-@NoArgsConstructor
-@AllArgsConstructor
-@Data
 public class Author {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Column(nullable = false)
     private String fullname;
+    @Column(nullable = false)
     private String country;
+    @Column(nullable = false)
+    private String style;
 
+    public Author(Long id, String fullname, String country) {
+        this.id = id;
+        this.fullname = fullname;
+        this.country = country;
+    }
 }
