@@ -1,9 +1,18 @@
 package com.example.library.library.model.dto.book;
 
-import com.example.library.library.model.entity.Author;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class BookResponse {
+    private Long id;
     private String title;
+    private String genre;
     private Double price;
-    private Author author;
+    private String authorName;
 }

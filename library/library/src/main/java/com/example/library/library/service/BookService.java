@@ -1,5 +1,6 @@
 package com.example.library.library.service;
 
+import com.example.library.library.model.dto.book.BookRequest;
 import com.example.library.library.model.dto.book.BookResponse;
 import com.example.library.library.model.entity.Author;
 import com.example.library.library.model.entity.Book;
@@ -18,11 +19,10 @@ import java.util.List;
 public class BookService {
 
     private final BookRepository bookRepository;
-
     private final AuthorRepository authorRepository;
 
-    public BookService(BookRepository repo, AuthorRepository authorRepository) {
-        this.bookRepository = repo;
+    public BookService(BookRepository bookRepository, AuthorRepository authorRepository) {
+        this.bookRepository = bookRepository;
         this.authorRepository = authorRepository;
     }
 
@@ -34,77 +34,93 @@ public class BookService {
                 .toList();
     }
 
+    public Page<BookResponse> getAllPaginated(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return bookRepository.findAll(pageable).map(this::convertToResponse);
+    }
 
     public Book getById(Long id) {
-        Book book = bookRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Book is not found: " + id));
-        return book;
+        return findBook(id);
     }
 
     public Book create(Book book) {
-
         if (book.getAuthor() == null || book.getAuthor().getId() == null) {
             throw new AuthorIsRequiredException("Author is required!");
         }
-        Long authorId = book.getAuthor().getId();
-
-        Author author = authorRepository.findById(authorId)
-                .orElseThrow(() -> new NotFoundException("Author Not Found: " + authorId));
-
-                book.setAuthor(author);
-
+        book.setAuthor(findAuthor(book.getAuthor().getId()));
         return bookRepository.save(book);
     }
 
+    public BookResponse create(BookRequest request) {
+        if (request.getAuthorId() == null) {
+            throw new AuthorIsRequiredException("Author is required!");
+        }
+        Book book = new Book();
+        book.setTitle(request.getTitle());
+        book.setGenre(request.getGenre());
+        book.setPrice(request.getPrice());
+        book.setAuthor(findAuthor(request.getAuthorId()));
+        return convertToResponse(bookRepository.save(book));
+    }
 
     public Book update(Long id, Book newBook) {
-        Book book = bookRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Book is not found: " + id));
-
+        Book book = findBook(id);
         book.setTitle(newBook.getTitle());
-        book.setAuthor(newBook.getAuthor());
+        book.setGenre(newBook.getGenre());
+        book.setPrice(newBook.getPrice());
 
         if (newBook.getAuthor() != null && newBook.getAuthor().getId() != null) {
-            Long authorId = newBook.getAuthor().getId();
-
-            Author author = authorRepository.findById(authorId)
-                    .orElseThrow(() -> new NotFoundException("Author not found: " + authorId));
-
-            authorRepository.save(author);
+            book.setAuthor(findAuthor(newBook.getAuthor().getId()));
         }
-
         return bookRepository.save(book);
+    }
+
+    public BookResponse update(Long id, BookRequest request) {
+        Book book = findBook(id);
+        book.setTitle(request.getTitle());
+        book.setGenre(request.getGenre());
+        book.setPrice(request.getPrice());
+
+        if (request.getAuthorId() != null) {
+            book.setAuthor(findAuthor(request.getAuthorId()));
+        }
+        return convertToResponse(bookRepository.save(book));
     }
 
     public void delete(Long id) {
-        Book book = bookRepository.findById(id)
+        bookRepository.delete(findBook(id));
+    }
+
+    // Query methods
+    public List<Book> getByTitle(String title) {
+        return bookRepository.findByTitleContainingIgnoreCase(title);
+    }
+
+    public List<Book> getByGenre(String genre) {
+        return bookRepository.findByGenreContainingIgnoreCase(genre);
+    }
+
+    public List<Book> getByMinPrice(Double minPrice) {
+        return bookRepository.findByPriceGreaterThan(minPrice);
+    }
+
+    public List<Book> getByMaxPrice(Double maxPrice) {
+        return bookRepository.findByPriceLessThan(maxPrice);
+    }
+
+    // Helpers
+    private Book findBook(Long id) {
+        return bookRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Book is not found: " + id));
-        bookRepository.delete(book);
     }
 
-    // QUERY METHODS
-    public List<Book> getByTitle(String title) { return bookRepository.findByTitleContainingIgnoreCase(title); }
-
-    public List<Book> getByGenre(String genre) { return bookRepository.findByGenreContainingIgnoreCase(genre); }
-
-    public List<Book> getByMinPrice(Double minPrice) { return bookRepository.findByPriceGreaterThan(minPrice); }
-
-    public List<Book> getByMaxPrice(Double maxPrice) { return bookRepository.findByPriceLessThan(maxPrice); }
-
-
-    public Page<BookResponse> getAllPaginated(
-            int page,
-            int size
-    ) {
-        Pageable pageable = PageRequest.of(page, size); // показываем
-        Page<Book> books = bookRepository.findAll(pageable); // получаем
-
-        return books.map(this::convertToResponse);
+    private Author findAuthor(Long id) {
+        return authorRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Author not found: " + id));
     }
-
 
     // DTO -> Entity
-    private BookResponse convertToResponse(Book book){
+    private BookResponse convertToResponse(Book book) {
         return new BookResponse(
                 book.getId(),
                 book.getTitle(),
@@ -113,6 +129,4 @@ public class BookService {
                 book.getAuthor().getFullname()
         );
     }
-
-
 }
